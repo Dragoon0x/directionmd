@@ -1,0 +1,14 @@
+{
+  "name": "directionmd",
+  "version": "0.3.0",
+  "description": "Infer creative direction, brand philosophy, and design principles from any live URL",
+  "type": "module",
+  "bin": { "directionmd": "./bin/directionmd.js" },
+  "main": "src/index.js",
+  "scripts": { "start": "node bin/directionmd.js", "test": "node test.js" },
+  "keywords": ["design-direction", "brand-voice", "creative-direction", "design-philosophy", "ai-agents", "cli"],
+  "author": "Dragoon0x",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/Dragoon0x/directionmd" },
+  "dependencies": { "chalk": "^5.3.0", "commander": "^12.1.0", "ora": "^8.0.1", "puppeteer": "^23.0.0" }
+}

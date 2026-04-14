@@ -1,0 +1,66 @@
+name: Design Drift Monitor
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'URL to monitor'
+        required: true
+
+jobs:
+  drift-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install directionmd
+        run: npm install -g directionmd
+
+      - name: Run drift check
+        run: |
+          URL="${{ github.event.inputs.url || env.DRIFT_URL }}"
+          if [ -z "$URL" ]; then
+            echo "No URL configured. Set DRIFT_URL secret or provide url input."
+            exit 0
+          fi
+
+          BASELINE="./direction-baseline.json"
+
+          if [ ! -f "$BASELINE" ]; then
+            echo "No baseline found. Creating one..."
+            directionmd "$URL" --save-baseline "$BASELINE" --wait 5000
+            echo "Baseline created. Commit direction-baseline.json to your repo."
+            exit 0
+          fi
+
+          echo "Running drift check against baseline..."
+          directionmd "$URL" --baseline "$BASELINE" --wait 5000 -o ./DRIFT-REPORT.md
+
+          # Check for violations
+          if grep -q "\[ERROR\]" ./DRIFT-REPORT.md 2>/dev/null; then
+            echo "::error::Design drift detected! See DRIFT-REPORT.md for details."
+            cat ./DRIFT-REPORT.md
+            exit 1
+          elif grep -q "\[WARNING\]" ./DRIFT-REPORT.md 2>/dev/null; then
+            echo "::warning::Design drift warnings detected. See DRIFT-REPORT.md."
+            cat ./DRIFT-REPORT.md
+          else
+            echo "No drift detected."
+          fi
+
+      - name: Upload drift report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drift-report
+          path: ./DRIFT-REPORT.md
+          if-no-files-found: ignore

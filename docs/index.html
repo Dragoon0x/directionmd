@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>directionmd — Design is direction, not decoration</title>
+  <meta name="description" content="Infer creative direction from any URL. 16 extraction passes, 22 inference modules. One URL in, full creative direction out.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0c0c0e; --bg-s: #111114; --bg-card: #141418; --bg-hover: #1a1a20;
+      --border: #222228; --border-l: #2e2e38;
+      --text: #ededeb; --text-s: #a0a098; --text-m: #606058;
+      --accent: #c8ff32; --accent-s: rgba(200,255,50,0.08); --accent-dim: rgba(200,255,50,0.15);
+      --red: #ff5050; --green: #50ff90;
+      --sans: 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --max-w: 760px;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; font-size:16px; }
+    body { font-family:var(--sans); background:var(--bg); color:var(--text); line-height:1.7; -webkit-font-smoothing:antialiased; }
+    ::selection { background:var(--accent); color:var(--bg); }
+
+    /* TOP NAV */
+    header { position:fixed; top:0; left:0; right:0; z-index:100; background:rgba(12,12,14,0.92); backdrop-filter:blur(16px); border-bottom:1px solid var(--border); }
+    header .inner { max-width:1100px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; height:52px; padding:0 32px; }
+    header .logo { font-weight:800; font-size:15px; letter-spacing:-0.02em; display:flex; align-items:center; gap:6px; color:var(--text); text-decoration:none; }
+    header .logo span { color:var(--accent); }
+    header .nav-links { display:flex; gap:20px; font-size:13px; font-weight:500; }
+    header .nav-links a { color:var(--text-m); text-decoration:none; transition:color 0.15s; } header .nav-links a:hover { color:var(--text); }
+    header .gh { font-family:var(--mono); font-size:12px; color:var(--text-m); background:var(--bg-card); border:1px solid var(--border); padding:5px 12px; text-decoration:none; transition:border-color 0.2s; display:flex; align-items:center; gap:6px; }
+    header .gh:hover { border-color:var(--accent); color:var(--text); }
+    header .gh .star { color:var(--accent); }
+
+
+    /* MAIN */
+    main { max-width:var(--max-w); margin:0 auto; padding:0 24px; }
+    .section { padding:80px 0; }
+    .section + .section { border-top:1px solid var(--border); }
+
+    /* SECTION LABELS */
+    .sec-num { font-family:var(--mono); font-size:11px; color:var(--text-m); letter-spacing:1px; margin-bottom:12px; }
+    .sec-title { font-size:clamp(24px,3.5vw,36px); font-weight:800; letter-spacing:-0.035em; line-height:1.15; margin-bottom:16px; }
+    .sec-desc { font-size:15px; color:var(--text-s); max-width:560px; line-height:1.75; margin-bottom:32px; }
+
+    /* HERO */
+    .hero { padding:120px 0 80px; }
+    .hero .tag { font-family:var(--mono); font-size:11px; color:var(--accent); letter-spacing:2px; text-transform:uppercase; margin-bottom:20px; }
+    .hero h1 { font-size:clamp(36px,6vw,64px); font-weight:900; letter-spacing:-0.05em; line-height:1.05; margin-bottom:20px; }
+    .hero h1 .dim { color:var(--text-m); }
+    .hero .sub { font-size:15.5px; color:var(--text-s); line-height:1.8; max-width:540px; margin-bottom:12px; }
+    .hero .sub-sm { font-family:var(--mono); font-size:12px; color:var(--text-m); margin-bottom:36px; }
+    .hero .actions { display:flex; gap:12px; flex-wrap:wrap; }
+    .btn-primary { font-family:var(--sans); font-weight:700; font-size:13px; background:var(--accent); color:var(--bg); padding:10px 24px; border:none; cursor:pointer; letter-spacing:-0.01em; transition:opacity 0.15s; text-decoration:none; display:inline-block; }
+    .btn-primary:hover { opacity:0.85; text-decoration:none; }
+    .btn-ghost { font-family:var(--sans); font-weight:600; font-size:13px; background:transparent; color:var(--text-s); padding:10px 24px; border:1px solid var(--border); cursor:pointer; text-decoration:none; transition:border-color 0.2s,color 0.2s; display:inline-block; }
+    .btn-ghost:hover { border-color:var(--text-m); color:var(--text); text-decoration:none; }
+
+    /* INSTALL */
+    .install-block { background:var(--bg-s); border:1px solid var(--border); padding:14px 18px; font-family:var(--mono); font-size:13px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; margin:16px 0; transition:border-color 0.2s; }
+    .install-block:hover { border-color:var(--accent); }
+    .install-block .prompt { color:var(--text-m); } .install-block .cmd { color:var(--accent); } .install-block .arg { color:var(--text-s); }
+    .install-block .copy-hint { font-family:var(--sans); font-size:10px; color:var(--text-m); text-transform:uppercase; letter-spacing:1px; }
+
+    /* BEFORE/AFTER */
+    .compare { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin:28px 0; }
+    .compare-box { padding:28px; border:1px solid var(--border); position:relative; overflow:hidden; }
+    .compare-box.before { background:var(--bg-s); }
+    .compare-box.after { background:var(--bg-card); border-color:var(--accent); }
+    .compare-label { font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:2px; margin-bottom:14px; }
+    .compare-box.before .compare-label { color:var(--red); }
+    .compare-box.after .compare-label { color:var(--accent); }
+    .compare-box .h { font-size:18px; font-weight:800; margin-bottom:6px; letter-spacing:-0.02em; }
+    .compare-box .p { font-size:12.5px; color:var(--text-m); line-height:1.6; margin-bottom:12px; }
+    .compare-box.before .p { color:var(--text-m); }
+    .compare-box.after .p { color:var(--text-s); }
+    .compare-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+    .compare-tags span { font-family:var(--mono); font-size:10px; padding:3px 8px; letter-spacing:0.5px; }
+    .compare-box.before .compare-tags span { color:var(--red); background:rgba(255,80,80,0.08); border:1px solid rgba(255,80,80,0.15); }
+    .compare-box.after .compare-tags span { color:var(--accent); background:var(--accent-s); border:1px solid var(--accent-dim); }
+
+    /* GRID */
+    .feature-grid { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); margin:24px 0; }
+    .feature-cell { background:var(--bg); padding:24px; }
+    .feature-cell .fn { font-family:var(--mono); font-size:10px; color:var(--accent); margin-bottom:6px; letter-spacing:0.5px; }
+    .feature-cell h3 { font-size:14px; font-weight:700; margin-bottom:4px; letter-spacing:-0.01em; }
+    .feature-cell p { font-size:12.5px; color:var(--text-m); line-height:1.6; }
+
+    /* CODE */
+    .code-block { background:var(--bg-s); border:1px solid var(--border); margin:20px 0; overflow:hidden; }
+    .code-head { font-family:var(--mono); font-size:10px; color:var(--text-m); padding:8px 16px; border-bottom:1px solid var(--border); text-transform:uppercase; letter-spacing:1.5px; }
+    .code-block pre { padding:16px; font-family:var(--mono); font-size:12.5px; line-height:1.7; overflow-x:auto; color:var(--text-s); }
+    .kw { color:var(--accent); } .str { color:#f0c040; } .cmt { color:var(--text-m); }
+
+    /* TABLE */
+    table { width:100%; border-collapse:collapse; margin:20px 0; }
+    th { text-align:left; font-weight:600; color:var(--text-m); font-size:10px; text-transform:uppercase; letter-spacing:1.5px; padding:10px 14px; border-bottom:1px solid var(--border); }
+    td { padding:10px 14px; border-bottom:1px solid var(--border); color:var(--text-s); font-size:13px; }
+    td code { font-family:var(--mono); font-size:11px; color:var(--accent); }
+
+    /* FAQ */
+    details { border-bottom:1px solid var(--border); }
+    details summary { padding:16px 0; font-size:14px; font-weight:600; cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+    details summary::after { content:"+"; font-family:var(--mono); color:var(--text-m); font-size:16px; transition:transform 0.2s; }
+    details[open] summary::after { content:"−"; color:var(--accent); }
+    details .answer { padding:0 0 20px; font-size:13.5px; color:var(--text-s); line-height:1.75; }
+    details .answer code { font-family:var(--mono); font-size:12px; color:var(--accent); background:var(--accent-s); padding:2px 6px; }
+
+    /* DISCLAIMER */
+    .disclaimer { border:1px solid var(--border); padding:20px 24px; font-size:12px; color:var(--text-m); line-height:1.7; margin:20px 0; }
+    .disclaimer strong { color:var(--str); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:1.5px; display:block; margin-bottom:6px; }
+
+    /* FOOTER */
+    footer { max-width:var(--max-w); margin:0 auto; padding:32px 24px 48px; border-top:1px solid var(--border); }
+    footer .top { display:flex; justify-content:space-between; margin-bottom:20px; }
+    footer .logo-f { font-weight:800; font-size:14px; letter-spacing:-0.02em; }
+    footer .links-f { display:flex; gap:20px; font-size:12px; }
+    footer .links-f a { color:var(--text-m); text-decoration:none; } footer .links-f a:hover { color:var(--text); }
+    footer .bottom { font-size:11px; color:var(--text-m); }
+
+    .fade { opacity:0; transform:translateY(10px); transition:opacity 0.5s ease, transform 0.5s ease; }
+    .fade.vis { opacity:1; transform:translateY(0); }
+
+    @media (max-width:768px) {
+      header .nav-links { display:none; }
+      .compare { grid-template-columns:1fr; }
+      .feature-grid { grid-template-columns:1fr; }
+      .hero h1 { font-size:32px; }
+      main { padding:0 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="inner">
+    <a href="#" class="logo">directionmd<span>.</span></a>
+    <div class="nav-links">
+      <a href="#extract">Extract</a>
+      <a href="#infer">Infer</a>
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a href="https://github.com/Dragoon0x/directionmd" class="gh"><span class="star">★</span> GitHub</a>
+  </div>
+</header>
+
+
+
+<main>
+
+<!-- HERO -->
+<div class="hero section" id="top">
+  <div class="tag">Creative direction inference engine · v0.3.0</div>
+  <h1>Design is direction,<br><span class="dim">not decoration.</span></h1>
+  <p class="sub">Great products have creative direction behind every pixel. directionmd reads any URL and infers that direction: not what things look like, but why. Then it gives your AI agent the vocabulary to make decisions that belong.</p>
+  <p class="sub-sm">16 extraction passes · 22 inference modules · 13 source files · 85 tests passing</p>
+  <div class="actions">
+    <a href="#install" class="btn-primary">Get Started</a>
+    <a href="https://github.com/Dragoon0x/directionmd" class="btn-ghost">View on GitHub</a>
+  </div>
+</div>
+
+<!-- 01 EXTRACT -->
+<div class="section fade" id="extract">
+  <div class="sec-num">01</div>
+  <div class="sec-title">The Extraction</div>
+  <p class="sec-desc">Before inference, before decision trees, directionmd runs 16 extraction passes against the live DOM. Each pass operates independently inside its own try/catch. If one fails, the rest continue. The tool always produces output.</p>
+
+  <div class="install-block" onclick="copyCmd(this,'npx directionmd https://example.com')">
+    <div><span class="prompt">$ </span><span class="cmd">npx directionmd</span> <span class="arg">https://example.com</span></div>
+    <div class="copy-hint">copy</div>
+  </div>
+
+  <div class="compare">
+    <div class="compare-box before">
+      <div class="compare-label">What tools extract</div>
+      <div class="h">Raw values</div>
+      <div class="p">border-radius: 8px<br>color: #5e6ad2<br>font-size: 16px<br>transition: 0.2s ease<br>padding: 24px</div>
+      <div class="compare-tags"><span>hex dumps</span><span>flat lists</span><span>no context</span></div>
+    </div>
+    <div class="compare-box after">
+      <div class="compare-label">What directionmd infers</div>
+      <div class="h">Creative direction</div>
+      <div class="p">Soft radius on interactive elements, sharp on containers. Color is earned, not given. Motion is functional, never decorative. Cards breathe with generous padding.</div>
+      <div class="compare-tags"><span>philosophy</span><span>decisions</span><span>guardrails</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 02 INFER -->
+<div class="section fade" id="infer">
+  <div class="sec-num">02</div>
+  <div class="sec-title">The Inference</div>
+  <p class="sec-desc">22 inference modules convert observed patterns into prescriptive principles. A pattern-to-principle engine, not a style extractor. Each module generates prose rules that guide ambiguous decisions.</p>
+
+  <div class="feature-grid">
+    <div class="feature-cell"><div class="fn">Color</div><h3>Color philosophy</h3><p>Minimal, disciplined, or expressive. Accent strategy. Monochrome ratio. Gradient policy.</p></div>
+    <div class="feature-cell"><div class="fn">Type</div><h3>Typography direction</h3><p>Single/paired/multi typeface system. Scale ratio. Case patterns. Tracking rules.</p></div>
+    <div class="feature-cell"><div class="fn">Space</div><h3>Spacing philosophy</h3><p>Grid detection and adherence. Whitespace stance. Density zones. Section rhythm.</p></div>
+    <div class="feature-cell"><div class="fn">Motion</div><h3>Motion intent</h3><p>Static, functional, or expressive. Duration constants. Easing rules. Reduced-motion.</p></div>
+    <div class="feature-cell"><div class="fn">Voice</div><h3>Voice direction</h3><p>Formality, perspective, CTA patterns. Active vs passive. Positive vs negative framing.</p></div>
+    <div class="feature-cell"><div class="fn">Component</div><h3>Component philosophy</h3><p>Shape language. Elevation system. Border approach. Button tiers. Card consistency.</p></div>
+    <div class="feature-cell"><div class="fn">Layout</div><h3>Layout direction</h3><p>Hero style. Page narrative flow. Container rules. Alignment. Scroll depth.</p></div>
+    <div class="feature-cell"><div class="fn">A11y</div><h3>Accessibility stance</h3><p>Inclusive design vs compliance. Error recovery philosophy. Focus choreography.</p></div>
+    <div class="feature-cell"><div class="fn">Brand</div><h3>Brand archetype</h3><p>12 archetypes scored from weighted cross-module signals. Primary + secondary classification.</p></div>
+    <div class="feature-cell"><div class="fn">Synthesis</div><h3>Cross-system rules</h3><p>COLOR × TYPE. SPACE × MOTION. How systems interact. Change one, know what moves.</p></div>
+  </div>
+</div>
+
+<!-- 03 ANTIDOTE -->
+<div class="section fade" id="antidote">
+  <div class="sec-num">03</div>
+  <div class="sec-title">The Antidote</div>
+  <p class="sec-desc">Flat rules don't scale. An agent reading "use 8px radius" doesn't know WHEN to use it. Decision trees give agents a traversable path for every ambiguous choice.</p>
+
+  <div class="code-block"><div class="code-head">Decision tree: Component</div>
+<pre><span class="kw">What are you building?</span>
+  <span class="cmt">→ Interactive element</span>
+    <span class="kw">What does it do?</span>
+      <span class="cmt">→ Triggers navigation</span>
+        <span class="str">Text link. Accent color, no background.</span>
+      <span class="cmt">→ Triggers an action</span>
+        <span class="kw">Primary action on this page?</span>
+          <span class="cmt">→ Yes:</span> <span class="str">Primary button. Filled accent. ONE per viewport.</span>
+          <span class="cmt">→ No:</span>  <span class="str">Secondary button. Ghost style. Same radius.</span>
+      <span class="cmt">→ Accepts input</span>
+        <span class="str">Match input styling. Never rely on placeholder as label.</span>
+  <span class="cmt">→ Container</span>
+    <span class="kw">Needs visual separation?</span>
+      <span class="cmt">→ With elevation:</span> <span class="str">Card. Shadow level 1.</span>
+      <span class="cmt">→ Subtle:</span>        <span class="str">Background change. No shadow.</span>
+      <span class="cmt">→ Structural:</span>    <span class="str">Invisible wrapper. No styling.</span></pre>
+  </div>
+  <p style="font-size:13px;color:var(--text-m);margin-top:8px;">4 trees generated: component, color, motion, spacing. Each one eliminates guesswork.</p>
+</div>
+
+<!-- 04 FEATURES -->
+<div class="section fade" id="features">
+  <div class="sec-num">04</div>
+  <div class="sec-title">Full Capability Set</div>
+  <p class="sec-desc">Everything built into v0.3.0. Each feature is independently tested, secured against XSS, and handles missing data gracefully.</p>
+
+  <div class="feature-grid">
+    <div class="feature-cell"><div class="fn">01</div><h3>Multi-page crawling</h3><p>Crawl N pages. Converge patterns by cross-page frequency. System-level tokens weighted higher than page-specific.</p></div>
+    <div class="feature-cell"><div class="fn">02</div><h3>LLM-powered inference</h3><p>Send extracted data to Claude API. Heuristic rules are guardrails. The LLM writes the creative brief.</p></div>
+    <div class="feature-cell"><div class="fn">03</div><h3>Design tokens</h3><p>Semantic naming. CSS custom properties, Tailwind config, Style Dictionary. color-action, space-unit, font-display.</p></div>
+    <div class="feature-cell"><div class="fn">04</div><h3>Decision trees</h3><p>4 traversable trees for component, color, motion, spacing. Agents walk the tree for every choice.</p></div>
+    <div class="feature-cell"><div class="fn">05</div><h3>Competitive positioning</h3><p>Extract from multiple sites. Positioning map, differentiators, convergence warnings, comparison matrix.</p></div>
+    <div class="feature-cell"><div class="fn">06</div><h3>Accessibility as direction</h3><p>Not audit. Philosophy: inclusive design vs compliance. Error recovery. Focus choreography. Inclusion level.</p></div>
+    <div class="feature-cell"><div class="fn">07</div><h3>Animation choreography</h3><p>Stagger detection. Entrance/exit symmetry. Scroll behavior. Motion constants. Loop animation policy.</p></div>
+    <div class="feature-cell"><div class="fn">08</div><h3>Content governance</h3><p>Heading limits. Paragraph rules. Number formatting. Capitalization conventions. Terminology glossary.</p></div>
+    <div class="feature-cell"><div class="fn">09</div><h3>Platform direction</h3><p>React (exact Tailwind classNames). Email (safe font stacks). Mobile (touch targets, nav, gestures).</p></div>
+    <div class="feature-cell"><div class="fn">10</div><h3>Drift monitoring</h3><p>GitHub Action. Save baseline, detect drift on every deploy. New colors, broken grid, a11y regressions.</p></div>
+    <div class="feature-cell"><div class="fn">11</div><h3>Visual hierarchy</h3><p>Weight distribution. Primary action identification. Contrast ladder. Above-fold element audit.</p></div>
+    <div class="feature-cell"><div class="fn">12</div><h3>Content formula</h3><p>Problem-Solution, Feature-Proof, Feature-Led detection. Page arc mapping. Headline formula analysis.</p></div>
+    <div class="feature-cell"><div class="fn">13</div><h3>Composition</h3><p>Symmetry analysis. Full-bleed vs contained. Section alternation. Column usage. Vertical rhythm.</p></div>
+    <div class="feature-cell"><div class="fn">14</div><h3>Iconography</h3><p>Style (outlined/filled/duotone). Size consistency. Labeling strategy (labeled/icon-only).</p></div>
+    <div class="feature-cell"><div class="fn">15</div><h3>Imagery philosophy</h3><p>Treatment (rounded/sharp). Placement patterns. Overlay rules. Decorative vs content classification.</p></div>
+    <div class="feature-cell"><div class="fn">16</div><h3>Micro-interactions</h3><p>Button hover philosophy. Link hover. Focus transitions. Hover completeness audit.</p></div>
+    <div class="feature-cell"><div class="fn">17</div><h3>Error / empty / loading</h3><p>Error tone (apologetic/instructive/direct). Empty state type. Loading pattern (skeleton/spinner).</p></div>
+    <div class="feature-cell"><div class="fn">18</div><h3>Creative brief</h3><p>Prose, not data dump. "You're building for a brand that..." not "COLOR: minimal. VOICE: conversational."</p></div>
+    <div class="feature-cell"><div class="fn">19</div><h3>Brand archetype</h3><p>12 archetypes (Sage, Creator, Ruler, Hero...) classified from weighted signals across all modules.</p></div>
+    <div class="feature-cell"><div class="fn">20</div><h3>Specific guardrails</h3><p>"Use accent on one element per viewport" not "be consistent." Do's and don'ts from actual inference.</p></div>
+  </div>
+</div>
+
+<!-- 05 INSTALL -->
+<div class="section fade" id="install">
+  <div class="sec-num">05</div>
+  <div class="sec-title">Get Started</div>
+
+  <h3 style="font-size:15px;font-weight:700;margin-bottom:12px;">Install</h3>
+  <div class="install-block" onclick="copyCmd(this,'npm install -g directionmd')">
+    <div><span class="prompt">$ </span><span class="cmd">npm install -g directionmd</span></div>
+    <div class="copy-hint">copy</div>
+  </div>
+
+  <h3 style="font-size:15px;font-weight:700;margin:28px 0 12px;">Usage</h3>
+  <div class="code-block"><div class="code-head">Terminal</div>
+<pre><span class="cmt"># Basic</span>
+<span class="kw">directionmd</span> <span class="arg">https://example.com</span>
+
+<span class="cmt"># Multi-page crawl</span>
+<span class="kw">directionmd</span> <span class="arg">https://example.com</span> <span class="str">--depth 5</span>
+
+<span class="cmt"># LLM creative brief</span>
+ANTHROPIC_API_KEY=sk-... <span class="kw">directionmd</span> <span class="arg">https://example.com</span> <span class="str">--llm</span>
+
+<span class="cmt"># Design tokens</span>
+<span class="kw">directionmd</span> <span class="arg">https://example.com</span> <span class="str">--tokens</span>
+
+<span class="cmt"># Competitive analysis</span>
+<span class="kw">directionmd</span> <span class="arg">https://example.com</span> <span class="str">--compare</span> https://competitor.com
+
+<span class="cmt"># Drift monitoring</span>
+<span class="kw">directionmd</span> <span class="arg">https://example.com</span> <span class="str">--save-baseline</span> ./baseline.json
+<span class="kw">directionmd</span> <span class="arg">https://example.com</span> <span class="str">--baseline</span> ./baseline.json
+
+<span class="cmt"># Everything</span>
+ANTHROPIC_API_KEY=sk-... <span class="kw">directionmd</span> <span class="arg">https://example.com</span> \
+  <span class="str">--depth 5 --llm --tokens --json</span> \
+  <span class="str">--compare</span> https://competitor.com</pre>
+  </div>
+
+  <table>
+    <thead><tr><th>Flag</th><th>Purpose</th><th>Default</th></tr></thead>
+    <tbody>
+      <tr><td><code>--depth &lt;n&gt;</code></td><td>Crawl N internal pages for accuracy</td><td>1</td></tr>
+      <tr><td><code>--llm</code></td><td>Claude API creative brief (needs ANTHROPIC_API_KEY)</td><td>off</td></tr>
+      <tr><td><code>--tokens</code></td><td>Output CSS + Tailwind + Style Dictionary tokens</td><td>off</td></tr>
+      <tr><td><code>--compare &lt;url&gt;</code></td><td>Competitive positioning analysis</td><td>—</td></tr>
+      <tr><td><code>--baseline &lt;path&gt;</code></td><td>Check drift against saved baseline</td><td>—</td></tr>
+      <tr><td><code>--save-baseline</code></td><td>Save current extraction as baseline</td><td>—</td></tr>
+      <tr><td><code>--json</code></td><td>Output raw inference data</td><td>off</td></tr>
+      <tr><td><code>-o &lt;path&gt;</code></td><td>Output file path</td><td>./DIRECTION.md</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="font-size:15px;font-weight:700;margin:28px 0 12px;">Programmatic API</h3>
+  <div class="code-block"><div class="code-head">app.js</div>
+<pre><span class="kw">import</span> { direction } <span class="kw">from</span> <span class="str">"directionmd"</span>
+
+<span class="kw">const</span> result = <span class="kw">await</span> direction(<span class="str">"https://example.com"</span>, {
+  depth: 5, llm: <span class="kw">true</span>, tokens: <span class="kw">true</span>
+})
+
+result.markdown                <span class="cmt">// DIRECTION.md</span>
+result.inferences.archetype    <span class="cmt">// brand archetype</span>
+result.tokens.css              <span class="cmt">// CSS custom properties</span>
+result.tokens.tailwind         <span class="cmt">// Tailwind config</span>
+result.decisionTrees.component <span class="cmt">// traversable tree</span>
+result.platforms.react         <span class="cmt">// React/Tailwind direction</span></pre>
+  </div>
+</div>
+
+<!-- 06 FAQ -->
+<div class="section fade" id="faq">
+  <div class="sec-num">07</div>
+  <div class="sec-title">Questions</div>
+
+  <details>
+    <summary>What does directionmd actually extract?</summary>
+    <div class="answer">16 passes: identity, colors, typography, spacing, motion, voice/content, components, layout, a11y, responsive, tech stack, error/empty/loading states, visual hierarchy, icons, images, and composition. Each pass runs independently. If one fails, the rest continue.</div>
+  </details>
+
+  <details>
+    <summary>How is this different from a design token extractor?</summary>
+    <div class="answer">Token extractors give you values. directionmd gives you direction. Not "the button is #5e6ad2" but "one accent color is reserved for interactive elements. Using it on decorative elements dilutes its meaning." The output is a creative brief, not a color palette.</div>
+  </details>
+
+  <details>
+    <summary>Does the LLM feature require an API key?</summary>
+    <div class="answer">Yes. Set <code>ANTHROPIC_API_KEY</code> in your environment and pass <code>--llm</code>. Without it, the heuristic inference engine runs alone. The LLM adds a prose creative brief on top of the heuristic rules. It's optional and the tool works perfectly without it.</div>
+  </details>
+
+  <details>
+    <summary>How does multi-page crawling work?</summary>
+    <div class="answer">Pass <code>--depth 5</code> to crawl 5 internal pages. The crawler discovers links from the homepage, prioritizes important pages (pricing, features, docs, about), extracts from each, then converges patterns. Colors, fonts, and spacing that appear on multiple pages are weighted higher. Page-specific patterns are discounted.</div>
+  </details>
+
+  <details>
+    <summary>How does drift monitoring work?</summary>
+    <div class="answer">Run <code>--save-baseline ./baseline.json</code> once to snapshot your design. Then use <code>--baseline ./baseline.json</code> to compare against it. The tool flags new colors, new fonts, grid adherence drops, contrast regressions, and reduced-motion removal. A GitHub Action is included that runs on every push/PR.</div>
+  </details>
+
+  <details>
+    <summary>Is this free?</summary>
+    <div class="answer">Yes. MIT licensed. Fully open source. The LLM feature uses the Anthropic API which has its own pricing, but the core tool is free.</div>
+  </details>
+</div>
+
+<!-- DISCLAIMER -->
+<div class="section fade">
+  <div class="disclaimer">
+    <strong>Educational and experimental use only</strong>
+    This tool reads publicly visible content and computed styles from rendered web pages. No proprietary code or non-public information is accessed. No ownership of any product identity or brand is claimed. Users are responsible for compliance with applicable terms of service.
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <div class="top">
+    <div class="logo-f">directionmd</div>
+    <div class="links-f">
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/Dragoon0x/directionmd">GitHub</a>
+    </div>
+  </div>
+  <div class="bottom">Created by <a href="https://github.com/Dragoon0x" style="color:var(--text-s)">Dragoon0x</a> · MIT License · For educational and experimental purposes only</div>
+</footer>
+
+<script>
+// Fade in
+const fadeObs = new IntersectionObserver(entries => {
+  for (const e of entries) if (e.isIntersecting) e.target.classList.add("vis");
+}, { threshold: 0.08 });
+document.querySelectorAll(".fade").forEach(el => fadeObs.observe(el));
+
+// Copy
+function copyCmd(el, cmd) {
+  navigator.clipboard.writeText(cmd);
+  const hint = el.querySelector(".copy-hint");
+  hint.textContent = "copied";
+  hint.style.color = "var(--accent)";
+  setTimeout(() => { hint.textContent = "copy"; hint.style.color = ""; }, 2000);
+}
+</script>
+
+</body>
+</html>
